@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('supplier') }}{% endblock %}
+{% block content %}
+<h1>{{ s.name if s.id else t('new_supplier') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  <div class="grid grid-2">
+    {{ m.field('name', t('name'), s.name, required=true) }}
+    {{ m.field('phone', t('phone'), s.phone, type='tel') }}
+    {{ m.field('email', t('email'), s.email, type='email') }}
+    {{ m.field('tin', 'TIN', s.tin) }}
+  </div>
+  {{ m.field('address', t('address'), s.address) }}
+  <button class="btn">{{ t('save') }}</button>
+</form>
+{% endblock %}

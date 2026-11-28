@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('new_purchase') }}{% endblock %}
+{% block content %}
+<h1>{{ t('new_purchase') }} · {{ g.branch.name }}</h1>
+{% if not suppliers %}<div class="flash error">{{ t('add_supplier_first') }} <a href="{{ url_for('purchases.supplier_form') }}">{{ t('new_supplier') }}</a></div>{% endif %}
+<form method="post" class="card">
+  {{ m.csrf() }}
+  <div class="grid grid-3">
+    <div class="field"><label for="f_supplier">{{ t('supplier') }} *</label>
+      <select id="f_supplier" name="supplier_id" required><option value="">—</option>{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if request.form.supplier_id == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+    {{ m.field('invoice_no', t('invoice_no'), request.form.invoice_no) }}
+    {{ m.field('notes', t('notes'), request.form.notes) }}
+  </div>
+  <div class="table-wrap"><table id="lines">
+    <thead><tr><th>{{ t('medicine') }} *</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }} *</th><th>{{ t('quantity') }} *</th><th>{{ t('cost_price') }} *</th><th class="num">{{ t('amount') }}</th><th></th></tr></thead>
+    <tbody></tbody>
+    <tfoot><tr><td colspan="5">{{ t('total') }}</td><td class="num" id="ptotal">0.00</td><td></td></tr></tfoot>
+  </table></div>
+  <button type="button" class="btn secondary" id="add-line">+ {{ t('add_line') }}</button>
+  <p class="muted small">{{ t('purchase_med_missing') }} <a href="{{ url_for('inventory.medicine_new') }}" target="_blank">{{ t('add_medicine') }}</a></p>
+  <label class="check field"><input type="checkbox" name="receive_now" checked> {{ t('receive_now') }}</label>
+  <button class="btn">{{ t('save') }}</button>
+</form>
+<template id="line-tpl">
+  <tr>
+    <td><select name="medicine_id"><option value="">—</option>{% for med in medicines %}<option value="{{ med.id }}">{{ med.name }} {{ med.strength or '' }}</option>{% endfor %}</select></td>
+    <td><input name="batch_no" style="width:110px"></td>
+    <td><input name="expiry_date" type="date" min="{{ today }}"></td>
+    <td><input name="quantity" type="number" min="1" style="width:90px" class="calc"></td>
+    <td><input name="cost_price" type="number" min="0" step="0.01" style="width:110px" class="calc"></td>
+    <td class="num amount">0.00</td>
+    <td><button type="button" class="link-btn remove">✕</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+const tbody = document.querySelector('#lines tbody');
+const addLine = () => tbody.appendChild(document.getElementById('line-tpl').content.cloneNode(true));
+const recalc = () => {
+  let total = 0;
+  tbody.querySelectorAll('tr').forEach(tr => {
+    const q = parseFloat(tr.querySelector('[name=quantity]').value) || 0;
+    const c = parseFloat(tr.querySelector('[name=cost_price]').value) || 0;
+    tr.querySelector('.amount').textContent = (q * c).toFixed(2);
+    total += q * c;
+  });
+  document.getElementById('ptotal').textContent = total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+};
+document.getElementById('add-line').addEventListener('click', addLine);
+tbody.addEventListener('input', recalc);
+tbody.addEventListener('click', e => { if (e.target.classList.contains('remove')) { e.target.closest('tr').remove(); recalc(); } });
+addLine(); addLine(); addLine();
+</script>
+{% endblock %}

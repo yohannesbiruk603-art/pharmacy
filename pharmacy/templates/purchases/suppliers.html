@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('suppliers') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('suppliers') }}</h1><a class="btn" href="{{ url_for('purchases.supplier_form') }}">+ {{ t('new_supplier') }}</a></div>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('name') }}</th><th>{{ t('phone') }}</th><th class="num">{{ t('purchased') }}</th><th class="num">{{ t('paid') }}</th><th class="num">{{ t('balance_due') }}</th></tr>
+  {% for s in rows %}{% set due = s.purchased - s.paid %}
+  <tr><td><a href="{{ url_for('purchases.supplier_detail', supplier_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.phone or '' }}</td>
+    <td class="num">{{ s.purchased|money }}</td><td class="num">{{ s.paid|money }}</td>
+    <td class="num">{% if due > 0.005 %}<span class="badge warn">{{ due|money }}</span>{% else %}{{ due|money }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

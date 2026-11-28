@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('edit_customer') if c.id else t('new_customer') }}{% endblock %}
+{% block content %}
+<h1>{{ t('edit_customer') if c.id else t('new_customer') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  <div class="grid grid-2">
+    {{ m.field('name', t('full_name'), c.name, required=true) }}
+    {{ m.field('phone', t('phone'), c.phone, type='tel') }}
+    <div class="field"><label for="f_gender">{{ t('gender') }}</label>
+      <select id="f_gender" name="gender"><option value="">—</option>
+        <option value="F" {{ 'selected' if c.gender == 'F' }}>{{ t('female') }}</option>
+        <option value="M" {{ 'selected' if c.gender == 'M' }}>{{ t('male') }}</option></select></div>
+    {{ m.field('birth_date', t('birth_date'), c.birth_date, type='date') }}
+  </div>
+  {{ m.field('address', t('address'), c.address) }}
+  {{ m.field('allergies', t('allergies'), c.allergies, attrs='placeholder="' ~ t('allergies_help') ~ '"') }}
+  {{ m.textarea('notes', t('notes'), c.notes) }}
+  <button class="btn">{{ t('save') }}</button>
+  <a class="btn secondary" href="{{ url_for('people.customer_detail', customer_id=c.id) if c.id else url_for('people.customers') }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

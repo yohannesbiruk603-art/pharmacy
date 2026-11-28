@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('purchase') }} #{{ p.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('purchase') }} #{{ p.id }} <span class="badge {{ 'ok' if p.status == 'received' else 'grey' if p.status == 'cancelled' else 'warn' }}">{{ t('status_' + p.status) }}</span></h1>
+  {% if p.status == 'ordered' %}
+  <div>
+    <form method="post" action="{{ url_for('purchases.purchase_receive', purchase_id=p.id) }}" style="display:inline">{{ m.csrf() }}<button class="btn">{{ t('mark_received') }}</button></form>
+    {% if has_role('admin') %}<form method="post" action="{{ url_for('purchases.purchase_cancel', purchase_id=p.id) }}" style="display:inline" onsubmit="return confirm('{{ t('are_you_sure') }}')">{{ m.csrf() }}<button class="btn danger">{{ t('cancel_order') }}</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+<div class="card grid grid-3">
+  <div><div class="muted small">{{ t('supplier') }}</div><a href="{{ url_for('purchases.supplier_detail', supplier_id=p.supplier_id) }}">{{ p.supplier }}</a></div>
+  <div><div class="muted small">{{ t('invoice_no') }}</div>{{ p.invoice_no or '—' }}</div>
+  <div><div class="muted small">{{ t('branch') }}</div>{{ p.branch }}</div>
+  <div><div class="muted small">{{ t('date') }}</div>{{ p.created_at[:16] }} · {{ p.created_by or '' }}</div>
+  <div><div class="muted small">{{ t('received_at') }}</div>{{ p.received_at[:16] if p.received_at else '—' }}</div>
+  <div><div class="muted small">{{ t('paid') }}</div>{{ paid|money }} / {{ p.total|money }}</div>
+</div>
+{% if p.notes %}<div class="card">{{ p.notes }}</div>{% endif %}
+<div class="table-wrap"><table>
+  <tr><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th class="num">{{ t('quantity') }}</th><th class="num">{{ t('cost_price') }}</th><th class="num">{{ t('amount') }}</th></tr>
+  {% for i in items %}<tr><td>{{ i.name }} <span class="muted small">{{ i.strength }}</span></td><td>{{ i.batch_no or '—' }}</td><td>{{ i.expiry_date }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.cost_price|money }}</td><td class="num">{{ (i.quantity * i.cost_price)|money }}</td></tr>{% endfor %}
+  <tfoot><tr><td colspan="5">{{ t('total') }}</td><td class="num">{{ p.total|money }} {{ settings.currency }}</td></tr></tfoot>
+</table></div>
+{% endblock %}

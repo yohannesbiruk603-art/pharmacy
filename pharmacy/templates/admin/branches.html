@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('branches') }}{% endblock %}
+{% block content %}
+<h1>{{ t('branches') }}</h1>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('name') }}</th><th>{{ t('address') }}</th><th>{{ t('phone') }}</th><th class="num">{{ t('staff') }}</th><th class="num">{{ t('stock_value') }}</th><th>{{ t('active') }}</th><th></th></tr>
+  {% for b in rows %}
+  {% set fid = 'bf' ~ b.id %}
+  <tr>
+    <td><input form="{{ fid }}" name="name" value="{{ b.name }}" required></td><td><input form="{{ fid }}" name="address" value="{{ b.address or '' }}"></td><td><input form="{{ fid }}" name="phone" value="{{ b.phone or '' }}"></td>
+    <td class="num">{{ b.staff }}</td><td class="num">{{ b.stock_value|money }}</td>
+    <td><input form="{{ fid }}" type="checkbox" name="active" {{ 'checked' if b.active }}></td>
+    <td><form id="{{ fid }}" method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ b.id }}"><button class="btn small secondary">{{ t('save') }}</button></form></td></tr>
+  {% endfor %}
+</table></div>
+<h2>{{ t('new_branch') }}</h2>
+<form method="post" class="card inline-form">
+  {{ m.csrf() }}<input type="hidden" name="active" value="1">
+  <div class="field"><label>{{ t('name') }} *</label><input name="name" required></div>
+  <div class="field"><label>{{ t('address') }}</label><input name="address"></div>
+  <div class="field"><label>{{ t('phone') }}</label><input name="phone"></div>
+  <button class="btn">{{ t('add') }}</button>
+</form>
+<p class="muted small">{{ t('branches_help') }}</p>
+{% endblock %}

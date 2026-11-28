@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ settings.pharmacy_name }}{% endblock %} · {{ settings.pharmacy_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if g.user %}
+{% set ep = request.endpoint or '' %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}">💊 {{ settings.pharmacy_name }}<small>{{ g.branch.name }}</small></a>
+    <nav>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if ep == 'index' }}">{{ t('dashboard') }}</a>
+      <a href="{{ url_for('sales.pos') }}" class="{{ 'active' if ep == 'sales.pos' }}">{{ t('new_sale') }}</a>
+      <a href="{{ url_for('sales.sale_list') }}" class="{{ 'active' if ep.startswith('sales.sale') or ep == 'sales.receipt' }}">{{ t('sales') }}</a>
+
+      <div class="section">{{ t('inventory') }}</div>
+      <a href="{{ url_for('inventory.medicines') }}" class="{{ 'active' if ep.startswith('inventory.medicine') }}">{{ t('medicines') }}</a>
+      <a href="{{ url_for('inventory.alerts') }}" class="{{ 'active' if ep == 'inventory.alerts' }}">{{ t('alerts') }}</a>
+      {% if has_role('admin', 'pharmacist') %}
+      <a href="{{ url_for('purchases.purchase_list') }}" class="{{ 'active' if ep.startswith('purchases.purchase') }}">{{ t('purchases') }}</a>
+      <a href="{{ url_for('purchases.suppliers') }}" class="{{ 'active' if ep.startswith('purchases.supplier') }}">{{ t('suppliers') }}</a>
+      {% endif %}
+
+      <div class="section">{{ t('patients') }}</div>
+      <a href="{{ url_for('people.customers') }}" class="{{ 'active' if ep.startswith('people.customer') }}">{{ t('customers') }}</a>
+      <a href="{{ url_for('people.prescriptions') }}" class="{{ 'active' if ep.startswith('people.prescription') }}">{{ t('prescriptions') }}</a>
+
+      {% if has_role('admin', 'pharmacist') %}
+      <div class="section">{{ t('reports') }}</div>
+      <a href="{{ url_for('reports.sales_report') }}" class="{{ 'active' if ep == 'reports.sales_report' }}">{{ t('sales_profit') }}</a>
+      <a href="{{ url_for('reports.losses_report') }}" class="{{ 'active' if ep == 'reports.losses_report' }}">{{ t('expired_damaged') }}</a>
+      {% endif %}
+
+      {% if has_role('admin', 'pharmacist') %}
+      <div class="section">{{ t('administration') }}</div>
+      {% if has_role('admin') %}
+      <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep.startswith('admin.user') }}">{{ t('users') }}</a>
+      <a href="{{ url_for('admin.branches') }}" class="{{ 'active' if ep == 'admin.branches' }}">{{ t('branches') }}</a>
+      {% endif %}
+      <a href="{{ url_for('admin.interactions') }}" class="{{ 'active' if ep == 'admin.interactions' }}">{{ t('interactions') }}</a>
+      {% if has_role('admin') %}
+      <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if ep == 'admin.audit_log' }}">{{ t('audit_log') }}</a>
+      <a href="{{ url_for('admin.backup_page') }}" class="{{ 'active' if ep == 'admin.backup_page' }}">{{ t('backup') }}</a>
+      <a href="{{ url_for('admin.settings_page') }}" class="{{ 'active' if ep == 'admin.settings_page' }}">{{ t('settings') }}</a>
+      {% endif %}
+      {% endif %}
+    </nav>
+  </aside>
+  <div>
+    <div class="topbar">
+      {% if has_role('admin') %}
+      <form method="post" action="{{ url_for('admin.switch_branch') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="branch_id" onchange="this.form.submit()" aria-label="{{ t('branch') }}">
+          {% for b in g_branches() %}<option value="{{ b.id }}" {{ 'selected' if b.id == g.branch.id }}>{{ b.name }}</option>{% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('auth.set_language', code='en' if lang == 'am' else 'am') }}">{{ 'English' if lang == 'am' else 'አማርኛ' }}</a>
+      <span class="who">{{ g.user.full_name }} · {{ t('role_' + g.user.role) }}</span>
+      <a href="{{ url_for('auth.change_password') }}">{{ t('change_password') }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-btn">{{ t('logout') }}</button>
+      </form>
+    </div>
+    <main>
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block auth %}{% endblock %}
+    <div class="lang-switch"><a href="{{ url_for('auth.set_language', code='en' if lang == 'am' else 'am') }}">{{ 'English' if lang == 'am' else 'አማርኛ' }}</a></div>
+  </div>
+</div>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('backup') }}{% endblock %}
+{% block content %}
+<h1>{{ t('backup') }}</h1>
+<div class="card form-narrow">
+  <p>{{ t('backup_help') }}</p>
+  <form method="post" action="{{ url_for('admin.backup_download') }}">{{ m.csrf() }}<button class="btn">⬇ {{ t('download_backup') }}</button></form>
+  <h2>{{ t('restore') }}</h2>
+  <p class="muted">{{ t('restore_help') }}</p>
+  <pre style="background:#f4f6f5;padding:.6rem;border-radius:8px;overflow-x:auto">flask --app pharmacy backup backups</pre>
+</div>
+{% endblock %}

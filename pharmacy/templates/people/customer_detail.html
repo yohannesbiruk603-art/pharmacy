@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ c.name }}</h1><div class="muted">{{ c.phone or '' }}{% if c.gender %} · {{ t('female') if c.gender == 'F' else t('male') }}{% endif %}{% if c.birth_date %} · {{ c.birth_date }}{% endif %}{% if c.address %} · {{ c.address }}{% endif %}</div></div>
+  <div>
+    <a class="btn secondary" href="{{ url_for('people.customer_edit', customer_id=c.id) }}">{{ t('edit') }}</a>
+    {% if has_role('admin', 'pharmacist') %}<a class="btn" href="{{ url_for('people.prescription_new', customer_id=c.id) }}">+ {{ t('prescription') }}</a>{% endif %}
+  </div>
+</div>
+{% if c.allergies %}<div class="alert major">⚠ {{ t('allergies') }}: <strong>{{ c.allergies }}</strong></div>{% endif %}
+{% if c.notes %}<div class="card">{{ c.notes }}</div>{% endif %}
+
+<h2>{{ t('prescriptions') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('issue_date') }}</th><th>{{ t('doctor_name') }}</th><th>{{ t('facility') }}</th></tr>
+  {% for p in prescriptions %}<tr><td><a href="{{ url_for('people.prescription_detail', rx_id=p.id) }}">{{ p.issue_date }}</a></td><td>{{ p.doctor_name }}</td><td>{{ p.facility or '' }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+
+<h2>{{ t('purchase_history') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('time') }}</th><th>{{ t('sale') }}</th><th>{{ t('medicine') }}</th><th class="num">{{ t('qty') }}</th><th class="num">{{ t('price') }}</th></tr>
+  {% for h in history %}
+  <tr><td class="nowrap">{{ h.created_at[:16] }}</td><td><a href="{{ url_for('sales.sale_detail', sale_id=h.sale_id) }}">#{{ h.sale_id }}</a></td><td>{{ h.name }} <span class="muted small">{{ h.strength }}</span></td>
+    <td class="num">{{ h.quantity }}{% if h.returned_qty %} <span class="badge grey">−{{ h.returned_qty }}</span>{% endif %}</td><td class="num">{{ h.unit_price|money }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

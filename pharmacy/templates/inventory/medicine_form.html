@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('edit_medicine') if med.id else t('add_medicine') }}{% endblock %}
+{% block content %}
+<h1>{{ t('edit_medicine') if med.id else t('add_medicine') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  <div class="grid grid-2">
+    {{ m.field('name', t('brand_name'), med.name, required=true) }}
+    {{ m.field('generic_name', t('generic_name'), med.generic_name, required=true, attrs='placeholder="e.g. Amoxicillin"') }}
+    <div class="field">
+      <label for="f_form">{{ t('form') }}</label>
+      <select id="f_form" name="form">
+        <option value="">—</option>
+        {% for f in forms %}<option value="{{ f }}" {{ 'selected' if med.form == f }}>{{ t('form_' + f) }}</option>{% endfor %}
+      </select>
+    </div>
+    {{ m.field('strength', t('strength'), med.strength, attrs='placeholder="500 mg"') }}
+    {{ m.field('manufacturer', t('manufacturer'), med.manufacturer) }}
+    {{ m.field('barcode', t('barcode'), med.barcode) }}
+    {{ m.field('unit_price', t('selling_price') ~ ' (' ~ settings.currency ~ ')', med.unit_price, type='number', required=true, attrs='step="0.01" min="0"') }}
+    {{ m.field('reorder_level', t('reorder_level'), med.reorder_level if med.reorder_level is not none else 10, type='number', attrs='min="0"') }}
+  </div>
+  <label class="check field"><input type="checkbox" name="requires_prescription" {{ 'checked' if med.requires_prescription }}> {{ t('requires_prescription') }}</label>
+  <button class="btn">{{ t('save') }}</button>
+  <a class="btn secondary" href="{{ url_for('inventory.medicine_detail', med_id=med.id) if med.id else url_for('inventory.medicines') }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

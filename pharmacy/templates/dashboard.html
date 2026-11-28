@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('dashboard') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('dashboard') }}</h1>
+  <a class="btn" href="{{ url_for('sales.pos') }}">+ {{ t('new_sale') }}</a>
+</div>
+
+<div class="grid grid-4">
+  <div class="stat ok"><div class="label">{{ t('today_sales') }}</div><div class="value">{{ (summary.total - summary.refunds)|money }}</div><div class="muted small">{{ summary.n }} {{ t('sales_count') }} · {{ settings.currency }}</div></div>
+  <a class="stat {{ 'warn' if low }}" href="{{ url_for('inventory.alerts') }}#low"><div class="label">{{ t('low_stock') }}</div><div class="value">{{ low|length }}</div></a>
+  <a class="stat {{ 'warn' if expiring }}" href="{{ url_for('inventory.alerts') }}#expiring"><div class="label">{{ t('expiring_soon') }}</div><div class="value">{{ expiring|length }}</div></a>
+  <a class="stat {{ 'danger' if expired }}" href="{{ url_for('inventory.alerts') }}#expired"><div class="label">{{ t('expired') }}</div><div class="value">{{ expired|length }}</div></a>
+</div>
+
+{% if debt is not none %}
+<p class="muted">{{ t('supplier_debt_total') }}: <strong>{{ debt|money }} {{ settings.currency }}</strong> · <a href="{{ url_for('purchases.suppliers') }}">{{ t('suppliers') }}</a></p>
+{% endif %}
+
+<div class="grid grid-2" style="margin-top:1rem">
+  <div>
+    <h2>{{ t('recent_sales') }}</h2>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>{{ t('time') }}</th><th>{{ t('customer') }}</th><th class="num">{{ t('total') }}</th></tr>
+      {% for s in recent %}
+      <tr><td><a href="{{ url_for('sales.sale_detail', sale_id=s.id) }}">{{ s.id }}</a></td><td class="nowrap">{{ s.created_at[5:16] }}</td><td>{{ s.customer or '—' }}</td><td class="num">{{ s.total|money }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div>
+    <h2>{{ t('low_stock') }}</h2>
+    <div class="table-wrap"><table>
+      <tr><th>{{ t('medicine') }}</th><th class="num">{{ t('in_stock') }}</th><th class="num">{{ t('reorder_level') }}</th></tr>
+      {% for m in low[:8] %}
+      <tr><td><a href="{{ url_for('inventory.medicine_detail', med_id=m.id) }}">{{ m.name }}</a> <span class="muted small">{{ m.strength }}</span></td><td class="num">{{ m.stock }}</td><td class="num">{{ m.reorder_level }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">{{ t('all_good') }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

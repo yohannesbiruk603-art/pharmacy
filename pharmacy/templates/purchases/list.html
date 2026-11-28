@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('purchases') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('purchases') }}</h1><a class="btn" href="{{ url_for('purchases.purchase_new') }}">+ {{ t('new_purchase') }}</a></div>
+<div class="table-wrap"><table>
+  <tr><th>#</th><th>{{ t('date') }}</th><th>{{ t('supplier') }}</th><th>{{ t('invoice_no') }}</th><th>{{ t('status') }}</th><th class="num">{{ t('total') }}</th></tr>
+  {% for p in rows %}
+  <tr><td><a href="{{ url_for('purchases.purchase_detail', purchase_id=p.id) }}">{{ p.id }}</a></td><td>{{ p.created_at[:10] }}</td><td>{{ p.supplier }}</td><td>{{ p.invoice_no or '' }}</td>
+    <td><span class="badge {{ 'ok' if p.status == 'received' else 'grey' if p.status == 'cancelled' else 'warn' }}">{{ t('status_' + p.status) }}</span></td><td class="num">{{ p.total|money }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

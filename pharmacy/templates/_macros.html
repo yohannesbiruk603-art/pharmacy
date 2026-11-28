@@ -1,0 +1,24 @@
+{% macro field(name, label, value='', type='text', required=false, attrs='') -%}
+<div class="field">
+  <label for="f_{{ name }}">{{ label }}{% if required %} *{% endif %}</label>
+  <input id="f_{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}" {{ 'required' if required }} {{ attrs|safe }}>
+</div>
+{%- endmacro %}
+
+{% macro textarea(name, label, value='') -%}
+<div class="field">
+  <label for="f_{{ name }}">{{ label }}</label>
+  <textarea id="f_{{ name }}" name="{{ name }}" rows="3">{{ value or '' }}</textarea>
+</div>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro date_range(endpoint, date_from, date_to, extra='') -%}
+<form class="inline-form card no-print" method="get" action="{{ url_for(endpoint) }}">
+  <div class="field"><label>{{ t('from') }}</label><input type="date" name="from" value="{{ date_from }}"></div>
+  <div class="field"><label>{{ t('to') }}</label><input type="date" name="to" value="{{ date_to }}"></div>
+  {{ extra|safe }}
+  <button class="btn">{{ t('show') }}</button>
+</form>
+{%- endmacro %}

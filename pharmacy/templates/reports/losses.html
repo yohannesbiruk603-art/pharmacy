@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('expired_damaged') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('expired_damaged') }} · {{ g.branch.name }}</h1><button class="btn secondary no-print" onclick="window.print()">🖨 {{ t('print') }}</button></div>
+{{ m.date_range('reports.losses_report', date_from, date_to) }}
+<div class="grid grid-3">
+  <div class="stat danger"><div class="label">{{ t('written_off_expired') }}</div><div class="value">{{ totals.expired|money }}</div></div>
+  <div class="stat danger"><div class="label">{{ t('written_off_damaged') }}</div><div class="value">{{ totals.damaged|money }}</div></div>
+  <div class="stat warn"><div class="label">{{ t('expired_still_on_shelf') }}</div><div class="value">{{ totals.expired_now|money }}</div></div>
+</div>
+
+<h2>{{ t('write_offs') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('time') }}</th><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th>{{ t('reason') }}</th><th class="num">{{ t('qty') }}</th><th class="num">{{ t('value') }}</th><th>{{ t('user') }}</th><th>{{ t('notes') }}</th></tr>
+  {% for w in writeoffs %}
+  <tr><td class="nowrap">{{ w.created_at[:16] }}</td><td>{{ w.name }} <span class="small muted">{{ w.strength }}</span></td><td>{{ w.batch_no or '—' }}</td><td>{{ w.expiry_date }}</td><td>{{ t('reason_' + w.reason) }}</td><td class="num">{{ -w.quantity_change }}</td><td class="num">{{ w.value|money }}</td><td>{{ w.full_name or '' }}</td><td>{{ w.notes or '' }}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">{{ t('none_found') }}</td></tr>{% endfor %}
+</table></div>
+
+<h2>{{ t('expired_still_on_shelf') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th class="num">{{ t('qty') }}</th><th class="num">{{ t('value') }}</th></tr>
+  {% for b in expired_now %}<tr class="expired"><td><a href="{{ url_for('inventory.medicine_detail', med_id=b.medicine_id) }}">{{ b.name }}</a></td><td>{{ b.batch_no or '—' }}</td><td>{{ b.expiry_date }}</td><td class="num">{{ b.quantity }}</td><td class="num">{{ (b.quantity * b.cost_price)|money }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ t('all_good') }}</td></tr>{% endfor %}
+</table></div>
+
+{% if unsold_returns %}
+<h2>{{ t('returns_not_restocked') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('time') }}</th><th>{{ t('sale') }}</th><th>{{ t('reason') }}</th><th>{{ t('user') }}</th><th class="num">{{ t('refunded') }}</th></tr>
+  {% for r in unsold_returns %}<tr><td>{{ r.created_at[:16] }}</td><td><a href="{{ url_for('sales.sale_detail', sale_id=r.sale_id) }}">#{{ r.sale_id }}</a></td><td>{{ r.reason or '' }}</td><td>{{ r.full_name or '' }}</td><td class="num">{{ r.amount|money }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

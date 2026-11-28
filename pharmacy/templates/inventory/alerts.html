@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('alerts') }}{% endblock %}
+{% block content %}
+<h1>{{ t('alerts') }} · {{ g.branch.name }}</h1>
+
+<h2 id="expired">{{ t('expired') }} ({{ expired|length }})</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th class="num">{{ t('quantity') }}</th><th class="num">{{ t('value') }}</th>{% if has_role('admin','pharmacist') %}<th></th>{% endif %}</tr>
+  {% for b in expired %}
+  <tr class="expired">
+    <td><a href="{{ url_for('inventory.medicine_detail', med_id=b.medicine_id) }}">{{ b.name }}</a> <span class="small">{{ b.strength }}</span></td>
+    <td>{{ b.batch_no or '—' }}</td><td>{{ b.expiry_date }}</td><td class="num">{{ b.quantity }}</td><td class="num">{{ (b.quantity * b.cost_price)|money }}</td>
+    {% if has_role('admin','pharmacist') %}
+    <td><form method="post" action="{{ url_for('inventory.adjust_batch', batch_id=b.id) }}">{{ m.csrf() }}
+      <input type="hidden" name="reason" value="expired"><input type="hidden" name="quantity" value="{{ b.quantity }}">
+      <input type="hidden" name="back" value="{{ url_for('inventory.alerts') }}">
+      <button class="btn small danger">{{ t('write_off') }}</button></form></td>
+    {% endif %}
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ t('all_good') }}</td></tr>{% endfor %}
+</table></div>
+
+<h2 id="expiring">{{ t('expiring_within').format(days=days) }} ({{ expiring|length }})</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th class="num">{{ t('quantity') }}</th></tr>
+  {% for b in expiring %}
+  <tr class="expiring"><td><a href="{{ url_for('inventory.medicine_detail', med_id=b.medicine_id) }}">{{ b.name }}</a> <span class="small">{{ b.strength }}</span></td><td>{{ b.batch_no or '—' }}</td><td>{{ b.expiry_date }}</td><td class="num">{{ b.quantity }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">{{ t('all_good') }}</td></tr>{% endfor %}
+</table></div>
+
+<h2 id="low">{{ t('low_stock') }} ({{ low|length }})</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('medicine') }}</th><th class="num">{{ t('in_stock') }}</th><th class="num">{{ t('reorder_level') }}</th></tr>
+  {% for med in low %}
+  <tr><td><a href="{{ url_for('inventory.medicine_detail', med_id=med.id) }}">{{ med.name }}</a> <span class="muted small">{{ med.strength }}</span></td><td class="num">{{ med.stock }}</td><td class="num">{{ med.reorder_level }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">{{ t('all_good') }}</td></tr>{% endfor %}
+</table></div>
+{% if low and has_role('admin','pharmacist') %}<a class="btn" href="{{ url_for('purchases.purchase_new') }}">{{ t('new_purchase') }}</a>{% endif %}
+{% endblock %}

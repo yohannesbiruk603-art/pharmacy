@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('prescriptions') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('prescriptions') }}</h1>{% if has_role('admin', 'pharmacist') %}<a class="btn" href="{{ url_for('people.prescription_new') }}">+ {{ t('new_prescription') }}</a>{% endif %}</div>
+<form class="inline-form card" method="get">
+  <div class="field" style="flex:1"><label>{{ t('search') }}</label><input name="q" value="{{ q }}" placeholder="{{ t('rx_search_help') }}"></div>
+  <button class="btn">{{ t('search') }}</button>
+</form>
+<div class="table-wrap"><table>
+  <tr><th>#</th><th>{{ t('issue_date') }}</th><th>{{ t('customer') }}</th><th>{{ t('doctor_name') }}</th><th>{{ t('facility') }}</th><th class="num">{{ t('sales') }}</th></tr>
+  {% for p in rows %}
+  <tr><td><a href="{{ url_for('people.prescription_detail', rx_id=p.id) }}">{{ p.id }}</a></td><td>{{ p.issue_date }}</td><td><a href="{{ url_for('people.customer_detail', customer_id=p.customer_id) }}">{{ p.customer }}</a></td><td>{{ p.doctor_name }}</td><td>{{ p.facility or '' }}</td><td class="num">{{ p.sales }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ t('none_found') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

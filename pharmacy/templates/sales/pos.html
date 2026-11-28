@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('new_sale') }}{% endblock %}
+{% block content %}
+<h1>{{ t('new_sale') }}</h1>
+<div class="pos">
+  <!-- left: search -->
+  <div class="card">
+    <label for="search">{{ t('pos_search_help') }}</label>
+    <input id="search" class="search-big" autocomplete="off" autofocus placeholder="{{ t('search_medicine') }}">
+    <div id="results" class="results"></div>
+  </div>
+
+  <!-- right: cart -->
+  <div class="card">
+    <h2 style="margin-top:0">{{ t('cart') }}</h2>
+    <div id="cart"><p class="muted">{{ t('cart_empty') }}</p></div>
+    <div id="warnings" style="margin-top:.75rem"></div>
+    <label id="ack-box" class="check hidden field"><input type="checkbox" id="ack"> {{ t('ack_warnings') }}</label>
+
+    <div class="field" style="margin-top:1rem">
+      <label>{{ t('customer') }} <span class="muted" id="customer-optional">({{ t('optional') }})</span></label>
+      <div id="customer-picked" class="hidden"><strong id="customer-name"></strong> <span id="customer-allergies" class="badge danger hidden"></span> <button class="link-btn" type="button" id="customer-clear">✕</button></div>
+      <div id="customer-search-box">
+        <input id="customer-search" autocomplete="off" placeholder="{{ t('search_customer') }}">
+        <div id="customer-suggest" class="suggest hidden"></div>
+        <button type="button" class="link-btn small" id="new-customer-toggle">+ {{ t('new_customer') }}</button>
+        <div id="new-customer" class="hidden" style="margin-top:.4rem">
+          <input id="nc-name" placeholder="{{ t('full_name') }}" style="margin-bottom:.35rem">
+          <input id="nc-phone" placeholder="{{ t('phone') }}" style="margin-bottom:.35rem">
+          <input id="nc-allergies" placeholder="{{ t('allergies') }}">
+        </div>
+      </div>
+    </div>
+
+    <div id="rx-box" class="hidden card" style="background:#f7f4ff">
+      <strong>{{ t('prescription') }}</strong> <span class="badge rx">Rx</span>
+      <p class="small muted" style="margin:.25rem 0 .5rem">{{ t('rx_box_help') }}</p>
+      <select id="rx-existing" class="hidden" style="margin-bottom:.4rem"></select>
+      <div id="rx-new">
+        <input id="rx-doctor" placeholder="{{ t('doctor_name') }} *" style="margin-bottom:.35rem">
+        <input id="rx-license" placeholder="{{ t('doctor_license') }}" style="margin-bottom:.35rem">
+        <input id="rx-facility" placeholder="{{ t('facility') }}" style="margin-bottom:.35rem">
+        <label class="small">{{ t('issue_date') }} *</label>
+        <input id="rx-date" type="date" value="{{ today }}" max="{{ today }}">
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="field"><label>{{ t('discount') }}</label><input id="discount" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label>{{ t('payment_method') }}</label>
+        <select id="method">{% for m in methods %}<option value="{{ m }}">{{ t('pay_' + m) }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <div class="field hidden" id="ref-box"><label>{{ t('payment_ref') }} *</label><input id="payment-ref" placeholder="{{ t('payment_ref_help') }}"></div>
+
+    <div class="cart-total"><span>{{ t('total') }}</span><span><span id="total">0.00</span> {{ settings.currency }}</span></div>
+    <div class="field" id="cash-box"><label>{{ t('cash_received') }}</label><input id="cash" type="number" min="0" step="0.01"><div class="small muted" id="change"></div></div>
+
+    <div id="error" class="flash error hidden"></div>
+    <button id="checkout" class="btn big" type="button" disabled>{{ t('complete_sale') }}</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const T = {{ {
+  'out_of_stock': t('out_of_stock'), 'in_stock': t('in_stock'), 'cart_empty': t('cart_empty'),
+  'change': t('change_due'), 'short': t('cash_short'), 'none_found': t('none_found'),
+  'new_rx': t('new_prescription'), 'allergies': t('allergies'), 'network_error': t('network_error'),
+  'more_than_stock': t('more_than_stock'), 'rx_cashier': t('rx_needs_pharmacist_short')
+}|tojson }};
+const ROLE = {{ g.user.role|tojson }};
+const URLS = {
+  meds: {{ url_for('sales.api_medicines')|tojson }},
+  customers: {{ url_for('sales.api_customers')|tojson }},
+  rx: {{ url_for('sales.api_customer_prescriptions', customer_id=0)|tojson }},
+  check: {{ url_for('sales.api_check')|tojson }},
+  create: {{ url_for('sales.sale_create')|tojson }},
+};
+const CSRF = document.querySelector('meta[name=csrf-token]').content;
+const $ = (id) => document.getElementById(id);
+const money = (n) => (Math.round(n * 100) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let cart = [];          // {id, name, strength, price, qty, stock, rx}
+let customer = null;    // {id, name, allergies}
+let lastResults = [];
+
+async function getJSON(url) { const r = await fetch(url, {headers: {'Accept': 'application/json'}}); return r.json(); }
+async function postJSON(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF}, body: JSON.stringify(body)});
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  return {status: r.status, data};
+}
+
+/* ---------- medicine search ---------- */
+let searchTimer;
+$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 200); });
+$('search').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  await doSearch();
+  const q = $('search').value.trim();
+  const exact = lastResults.find(m => m.barcode && m.barcode === q);
+  const pick = exact || (lastResults.length === 1 ? lastResults[0] : null);
+  if (pick) { addToCart(pick); $('search').value = ''; $('results').innerHTML = ''; }
+});
+async function doSearch() {
+  const q = $('search').value.trim();
+  if (!q) { $('results').innerHTML = ''; lastResults = []; return; }
+  lastResults = await getJSON(URLS.meds + '?q=' + encodeURIComponent(q));
+  $('results').innerHTML = lastResults.length ? lastResults.map((m, i) => `
+    <button type="button" class="result ${m.stock > 0 ? '' : 'out'}" data-i="${i}">
+      <span><strong>${esc(m.name)}</strong> <span class="muted small">${esc(m.strength || '')}</span>
+        ${m.requires_prescription ? '<span class="badge rx">Rx</span>' : ''}<br>
+        <span class="muted small">${esc(m.generic_name)}</span></span>
+      <span class="right"><strong>${money(m.unit_price)}</strong><br>
+        <span class="small ${m.stock > 0 ? 'muted' : ''}">${m.stock > 0 ? T.in_stock + ': ' + m.stock : T.out_of_stock}</span></span>
+    </button>`).join('') : `<p class="muted">${T.none_found}</p>`;
+}
+$('results').addEventListener('click', (e) => {
+  const btn = e.target.closest('.result'); if (!btn) return;
+  addToCart(lastResults[+btn.dataset.i]);
+});
+
+function addToCart(m) {
+  if (!m || m.stock <= 0) return;
+  const line = cart.find(l => l.id === m.id);
+  if (line) { if (line.qty < line.stock) line.qty++; }
+  else cart.push({id: m.id, name: m.name, strength: m.strength, price: m.unit_price, qty: 1, stock: m.stock, rx: !!m.requires_prescription});
+  render(); checkWarnings();
+  $('search').focus();
+}
+
+/* ---------- cart ---------- */
+function render() {
+  if (!cart.length) $('cart').innerHTML = `<p class="muted">${T.cart_empty}</p>`;
+  else $('cart').innerHTML = cart.map((l, i) => `
+    <div class="cart-line">
+      <span>${esc(l.name)} <span class="muted small">${esc(l.strength || '')}</span> ${l.rx ? '<span class="badge rx">Rx</span>' : ''}
+        <br><span class="small muted">${money(l.price)} × ${l.qty}</span></span>
+      <input type="number" min="1" max="${l.stock}" value="${l.qty}" data-i="${i}" class="qty" aria-label="qty">
+      <span class="num right">${money(l.price * l.qty)}</span>
+      <button type="button" class="link-btn" data-remove="${i}" aria-label="remove">✕</button>
+    </div>`).join('');
+  const needsRx = cart.some(l => l.rx);
+  $('rx-box').classList.toggle('hidden', !needsRx);
+  $('customer-optional').classList.toggle('hidden', needsRx);
+  updateTotals();
+}
+$('cart').addEventListener('input', (e) => {
+  if (!e.target.classList.contains('qty')) return;
+  const l = cart[+e.target.dataset.i];
+  let q = parseInt(e.target.value, 10) || 1;
+  if (q > l.stock) { q = l.stock; e.target.value = q; showError(T.more_than_stock); } else hideError();
+  l.qty = Math.max(1, q); updateTotals();
+});
+$('cart').addEventListener('change', () => render());
+$('cart').addEventListener('click', (e) => {
+  if (e.target.dataset.remove === undefined) return;
+  cart.splice(+e.target.dataset.remove, 1); render(); checkWarnings();
+});
+
+function subtotal() { return cart.reduce((s, l) => s + l.price * l.qty, 0); }
+function total() { return Math.max(0, subtotal() - (parseFloat($('discount').value) || 0)); }
+function updateTotals() {
+  $('total').textContent = money(total());
+  $('checkout').disabled = !cart.length;
+  const cash = parseFloat($('cash').value);
+  if (!isNaN(cash) && cart.length) {
+    const diff = cash - total();
+    $('change').textContent = diff >= 0 ? `${T.change}: ${money(diff)}` : `${T.short}: ${money(-diff)}`;
+  } else $('change').textContent = '';
+}
+$('discount').addEventListener('input', updateTotals);
+$('cash').addEventListener('input', updateTotals);
+$('method').addEventListener('change', () => {
+  const cash = $('method').value === 'cash';
+  $('ref-box').classList.toggle('hidden', cash);
+  $('cash-box').classList.toggle('hidden', !cash);
+});
+
+/* ---------- customer ---------- */
+let custTimer;
+$('customer-search').addEventListener('input', () => { clearTimeout(custTimer); custTimer = setTimeout(async () => {
+  const q = $('customer-search').value.trim();
+  if (!q) { $('customer-suggest').classList.add('hidden'); return; }
+  const rows = await getJSON(URLS.customers + '?q=' + encodeURIComponent(q));
+  $('customer-suggest').innerHTML = rows.map((c, i) => `<button type="button" data-c='${esc(JSON.stringify(c))}'>${esc(c.name)} <span class="muted small">${esc(c.phone || '')}</span></button>`).join('') || `<div class="muted small" style="padding:.4rem">${T.none_found}</div>`;
+  $('customer-suggest').classList.remove('hidden');
+}, 200); });
+$('customer-suggest').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  pickCustomer(JSON.parse(b.dataset.c));
+});
+async function pickCustomer(c) {
+  customer = c;
+  $('customer-name').textContent = c.name + (c.phone ? ' · ' + c.phone : '');
+  $('customer-allergies').textContent = c.allergies ? T.allergies + ': ' + c.allergies : '';
+  $('customer-allergies').classList.toggle('hidden', !c.allergies);
+  $('customer-picked').classList.remove('hidden');
+  $('customer-search-box').classList.add('hidden');
+  $('customer-suggest').classList.add('hidden');
+  const rxs = await getJSON(URLS.rx.replace('/0/', '/' + c.id + '/'));
+  const sel = $('rx-existing');
+  sel.innerHTML = `<option value="">${T.new_rx}</option>` + rxs.map(r => `<option value="${r.id}">${esc(r.issue_date)} · ${esc(r.doctor_name)} ${esc(r.facility || '')}</option>`).join('');
+  sel.classList.toggle('hidden', !rxs.length);
+  sel.value = ''; $('rx-new').classList.remove('hidden');
+  checkWarnings();
+}
+$('rx-existing').addEventListener('change', () => $('rx-new').classList.toggle('hidden', !!$('rx-existing').value));
+$('customer-clear').addEventListener('click', () => {
+  customer = null; $('customer-picked').classList.add('hidden'); $('customer-search-box').classList.remove('hidden');
+  $('customer-search').value = ''; $('rx-existing').classList.add('hidden'); $('rx-existing').innerHTML = ''; $('rx-new').classList.remove('hidden');
+  checkWarnings();
+});
+$('new-customer-toggle').addEventListener('click', () => $('new-customer').classList.toggle('hidden'));
+
+/* ---------- warnings ---------- */
+function showWarnings(list) {
+  $('warnings').innerHTML = list.map(w => `<div class="alert ${esc(w.severity)}">⚠ ${esc(w.message)}</div>`).join('');
+  $('ack-box').classList.toggle('hidden', !list.length || ROLE === 'cashier');
+  if (!list.length) $('ack').checked = false;
+}
+async function checkWarnings() {
+  if (!cart.length) { showWarnings([]); return; }
+  const {data} = await postJSON(URLS.check, {items: cart.map(l => ({medicine_id: l.id})), customer_id: customer ? customer.id : null});
+  showWarnings(data.warnings || []);
+}
+
+/* ---------- checkout ---------- */
+function showError(msg) { $('error').textContent = msg; $('error').classList.remove('hidden'); }
+function hideError() { $('error').classList.add('hidden'); }
+
+$('checkout').addEventListener('click', async () => {
+  hideError();
+  const body = {
+    items: cart.map(l => ({medicine_id: l.id, quantity: l.qty})),
+    customer_id: customer ? customer.id : null,
+    discount: parseFloat($('discount').value) || 0,
+    payment_method: $('method').value,
+    payment_ref: $('payment-ref').value,
+    acknowledge: $('ack').checked,
+  };
+  if (!customer && $('nc-name').value.trim()) {
+    body.new_customer = {name: $('nc-name').value, phone: $('nc-phone').value, allergies: $('nc-allergies').value};
+  }
+  if (cart.some(l => l.rx)) {
+    if ($('rx-existing').value) body.prescription_id = $('rx-existing').value;
+    else body.prescription = {doctor_name: $('rx-doctor').value, doctor_license: $('rx-license').value, facility: $('rx-facility').value, issue_date: $('rx-date').value};
+  }
+  $('checkout').disabled = true;
+  try {
+    const {status, data} = await postJSON(URLS.create, body);
+    if (status === 200 && data.receipt) { window.location = data.receipt; return; }
+    if (data.warnings) showWarnings(data.warnings);
+    showError(data.error || T.network_error);
+  } catch (e) { showError(T.network_error); }
+  $('checkout').disabled = !cart.length;
+});
+</script>
+{% endblock %}

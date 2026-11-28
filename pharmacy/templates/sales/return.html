@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('return') }} #{{ sale.id }}{% endblock %}
+{% block content %}
+<h1>{{ t('return') }} · {{ t('sale') }} #{{ sale.id }}</h1>
+<form method="post" class="card">
+  {{ m.csrf() }}
+  <div class="table-wrap"><table>
+    <tr><th>{{ t('medicine') }}</th><th>{{ t('batch_no') }}</th><th class="num">{{ t('sold') }}</th><th class="num">{{ t('returned') }}</th><th class="num">{{ t('price') }}</th><th>{{ t('return_qty') }}</th></tr>
+    {% for i in items %}{% set left = i.quantity - i.returned_qty %}
+    <tr><td>{{ i.name }} <span class="muted small">{{ i.strength }}</span></td><td>{{ i.batch_no or '—' }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.returned_qty }}</td><td class="num">{{ i.unit_price|money }}</td>
+      <td>{% if left > 0 %}<input type="number" name="qty_{{ i.id }}" min="0" max="{{ left }}" value="0" style="width:90px">{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% if sale.discount %}<p class="muted small">{{ t('refund_discount_note') }}</p>{% endif %}
+  {{ m.field('reason', t('reason')) }}
+  <label class="check field"><input type="checkbox" name="restock" checked> {{ t('restock_help') }}</label>
+  <button class="btn">{{ t('confirm_return') }}</button>
+  <a class="btn secondary" href="{{ url_for('sales.sale_detail', sale_id=sale.id) }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

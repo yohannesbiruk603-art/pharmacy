@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('users') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('users') }}</h1><a class="btn" href="{{ url_for('admin.user_form') }}">+ {{ t('new_user') }}</a></div>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('full_name') }}</th><th>{{ t('username') }}</th><th>{{ t('role') }}</th><th>{{ t('branch') }}</th><th>{{ t('status') }}</th></tr>
+  {% for u in rows %}
+  <tr><td><a href="{{ url_for('admin.user_form', user_id=u.id) }}">{{ u.full_name }}</a></td><td>{{ u.username }}</td><td>{{ t('role_' + u.role) }}</td><td>{{ u.branch or '—' }}</td>
+    <td>{% if u.active %}<span class="badge ok">{{ t('active') }}</span>{% else %}<span class="badge grey">{{ t('inactive') }}</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+<div class="card small">
+  <strong>{{ t('roles_explained') }}</strong>
+  <ul>
+    <li><strong>{{ t('role_admin') }}</strong> — {{ t('role_admin_help') }}</li>
+    <li><strong>{{ t('role_pharmacist') }}</strong> — {{ t('role_pharmacist_help') }}</li>
+    <li><strong>{{ t('role_cashier') }}</strong> — {{ t('role_cashier_help') }}</li>
+  </ul>
+</div>
+{% endblock %}

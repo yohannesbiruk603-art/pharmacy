@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('login') }}{% endblock %}
+{% block auth %}
+<form method="post" class="card">
+  <h1>💊 {{ settings.pharmacy_name }}</h1>
+  {{ m.csrf() }}
+  {{ m.field('username', t('username'), required=true, attrs='autofocus autocomplete="username"') }}
+  {{ m.field('password', t('password'), type='password', required=true, attrs='autocomplete="current-password"') }}
+  <button class="btn big">{{ t('login') }}</button>
+</form>
+{% endblock %}

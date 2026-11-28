@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ med.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ med.name }} <span class="muted">{{ med.strength }}</span> {% if med.requires_prescription %}<span class="badge rx">Rx</span>{% endif %}{% if not med.active %} <span class="badge grey">{{ t('inactive') }}</span>{% endif %}</h1>
+    <div class="muted">{{ med.generic_name }}{% if med.form %} · {{ t('form_' + med.form) }}{% endif %}{% if med.manufacturer %} · {{ med.manufacturer }}{% endif %}{% if med.barcode %} · {{ med.barcode }}{% endif %}</div>
+  </div>
+  <div>
+    {% if has_role('admin', 'pharmacist') %}<a class="btn secondary" href="{{ url_for('inventory.medicine_edit', med_id=med.id) }}">{{ t('edit') }}</a>{% endif %}
+    {% if has_role('admin') and med.active %}
+    <form method="post" action="{{ url_for('inventory.medicine_deactivate', med_id=med.id) }}" style="display:inline" onsubmit="return confirm('{{ t('confirm_deactivate') }}')">{{ m.csrf() }}<button class="btn danger">{{ t('deactivate') }}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="stat"><div class="label">{{ t('in_stock') }} ({{ g.branch.name }})</div><div class="value">{{ stock }}</div></div>
+  <div class="stat"><div class="label">{{ t('selling_price') }}</div><div class="value">{{ med.unit_price|money }}</div></div>
+  <div class="stat"><div class="label">{{ t('reorder_level') }}</div><div class="value">{{ med.reorder_level }}</div></div>
+</div>
+
+<h2>{{ t('batches') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('batch_no') }}</th><th>{{ t('expiry_date') }}</th><th class="num">{{ t('quantity') }}</th><th class="num">{{ t('cost_price') }}</th>{% if has_role('admin', 'pharmacist') %}<th>{{ t('actions') }}</th>{% endif %}</tr>
+  {% for b in batches %}
+  <tr class="{{ 'expired' if b.expiry_date < today }}">
+    <td>{{ b.batch_no or '—' }}</td>
+    <td class="nowrap">{{ b.expiry_date }} {% if b.expiry_date < today %}<span class="badge danger">{{ t('expired') }}</span>{% endif %}</td>
+    <td class="num">{{ b.quantity }}</td>
+    <td class="num">{{ b.cost_price|money }}</td>
+    {% if has_role('admin', 'pharmacist') %}
+    <td>
+      <form method="post" action="{{ url_for('inventory.adjust_batch', batch_id=b.id) }}" class="inline-form">
+        {{ m.csrf() }}
+        <select name="reason" style="width:auto">
+          <option value="damaged">{{ t('reason_damaged') }}</option>
+          <option value="expired" {{ 'selected' if b.expiry_date < today }}>{{ t('reason_expired') }}</option>
+          <option value="correction">{{ t('reason_correction') }}</option>
+        </select>
+        <input name="quantity" type="number" style="width:80px" placeholder="{{ t('qty') }}" required>
+        <input name="notes" style="width:140px" placeholder="{{ t('notes') }}">
+        <button class="btn small secondary">{{ t('apply') }}</button>
+      </form>
+      {% if has_role('admin') and branches %}
+      <form method="post" action="{{ url_for('inventory.transfer_batch', batch_id=b.id) }}" class="inline-form" style="margin-top:.35rem">
+        {{ m.csrf() }}
+        <select name="branch_id" style="width:auto">{% for br in branches %}<option value="{{ br.id }}">→ {{ br.name }}</option>{% endfor %}</select>
+        <input name="quantity" type="number" min="1" max="{{ b.quantity }}" style="width:80px" placeholder="{{ t('qty') }}" required>
+        <button class="btn small secondary">{{ t('transfer') }}</button>
+      </form>
+      {% endif %}
+    </td>
+    {% endif %}
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ t('no_stock') }}</td></tr>{% endfor %}
+</table></div>
+<p class="muted small">{{ t('correction_help') }}</p>
+
+{% if has_role('admin', 'pharmacist') %}
+<h2>{{ t('add_stock') }}</h2>
+<form method="post" action="{{ url_for('inventory.add_stock', med_id=med.id) }}" class="card inline-form">
+  {{ m.csrf() }}
+  <div class="field"><label>{{ t('batch_no') }}</label><input name="batch_no"></div>
+  <div class="field"><label>{{ t('expiry_date') }} *</label><input name="expiry_date" type="date" min="{{ today }}" required></div>
+  <div class="field"><label>{{ t('quantity') }} *</label><input name="quantity" type="number" min="1" required style="width:110px"></div>
+  <div class="field"><label>{{ t('cost_price') }}</label><input name="cost_price" type="number" step="0.01" min="0" value="0" style="width:120px"></div>
+  <button class="btn">{{ t('add') }}</button>
+</form>
+<p class="muted small">{{ t('add_stock_help') }}</p>
+{% endif %}
+
+<h2>{{ t('stock_history') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('time') }}</th><th>{{ t('batch_no') }}</th><th>{{ t('reason') }}</th><th class="num">{{ t('change') }}</th><th>{{ t('user') }}</th><th>{{ t('notes') }}</th></tr>
+  {% for a in adjustments %}
+  <tr><td class="nowrap">{{ a.created_at[:16] }}</td><td>{{ a.batch_no or '—' }}</td><td>{{ t('reason_' + a.reason) }}</td><td class="num">{{ '%+d'|format(a.quantity_change) }}</td><td>{{ a.full_name or '' }}</td><td>{{ a.notes or '' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

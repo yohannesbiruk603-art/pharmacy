@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('new_prescription') }}{% endblock %}
+{% block content %}
+<h1>{{ t('new_prescription') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  {% if customer %}
+  <input type="hidden" name="customer_id" value="{{ customer.id }}">
+  <p>{{ t('customer') }}: <strong>{{ customer.name }}</strong> {{ customer.phone or '' }}</p>
+  {% else %}
+  <div class="field"><label for="f_customer">{{ t('customer') }} *</label>
+    <select id="f_customer" name="customer_id" required><option value="">—</option>
+      {% for c in customers %}<option value="{{ c.id }}">{{ c.name }} {{ c.phone or '' }}</option>{% endfor %}</select>
+    <a class="small" href="{{ url_for('people.customer_new') }}">+ {{ t('new_customer') }}</a></div>
+  {% endif %}
+  <div class="grid grid-2">
+    {{ m.field('doctor_name', t('doctor_name'), rx.doctor_name, required=true) }}
+    {{ m.field('doctor_license', t('doctor_license'), rx.doctor_license) }}
+    {{ m.field('facility', t('facility'), rx.facility) }}
+    {{ m.field('issue_date', t('issue_date'), rx.issue_date, type='date', required=true, attrs='max="' ~ today ~ '"') }}
+  </div>
+  {{ m.textarea('notes', t('rx_notes'), rx.notes) }}
+  <button class="btn">{{ t('save') }}</button>
+</form>
+{% endblock %}

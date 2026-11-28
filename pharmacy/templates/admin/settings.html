@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('settings') }}{% endblock %}
+{% block content %}
+<h1>{{ t('settings') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  {{ m.field('pharmacy_name', t('pharmacy_name'), settings.pharmacy_name, required=true) }}
+  <div class="grid grid-2">
+    {{ m.field('phone', t('phone'), settings.phone) }}
+    {{ m.field('tin', 'TIN', settings.tin) }}
+  </div>
+  {{ m.field('address', t('address'), settings.address) }}
+  <div class="grid grid-2">
+    {{ m.field('currency', t('currency'), settings.currency) }}
+    {{ m.field('expiry_warning_days', t('expiry_warning_days'), settings.expiry_warning_days, type='number', attrs='min="1" max="730"') }}
+  </div>
+  <button class="btn">{{ t('save') }}</button>
+</form>
+{% endblock %}

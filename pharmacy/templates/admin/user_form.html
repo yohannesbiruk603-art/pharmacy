@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('users') }}{% endblock %}
+{% block content %}
+<h1>{{ u.full_name if u.id else t('new_user') }}</h1>
+<form method="post" class="card form-narrow">
+  {{ m.csrf() }}
+  <div class="grid grid-2">
+    {{ m.field('full_name', t('full_name'), u.full_name, required=true) }}
+    {{ m.field('username', t('username'), u.username, required=true, attrs='autocomplete="off"') }}
+    <div class="field"><label for="f_role">{{ t('role') }} *</label>
+      <select id="f_role" name="role">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.role == r or (not u.role and r == 'cashier') }}>{{ t('role_' + r) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="f_branch">{{ t('branch') }}</label>
+      <select id="f_branch" name="branch_id">{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if u.branch_id == b.id }}>{{ b.name }}</option>{% endfor %}</select></div>
+  </div>
+  {{ m.field('password', t('new_password') if u.id else t('password'), type='password', required=not u.id, attrs='minlength="6" autocomplete="new-password"' ~ (' placeholder="' ~ t('leave_blank_keep') ~ '"' if u.id else '')) }}
+  <label class="check field"><input type="checkbox" name="active" {{ 'checked' if u.active or not u.id }}> {{ t('active') }}</label>
+  <button class="btn">{{ t('save') }}</button>
+  <a class="btn secondary" href="{{ url_for('admin.users') }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

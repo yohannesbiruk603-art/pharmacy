@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('sales_profit') }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ t('sales_profit') }} · {{ g.branch.name }}</h1><button class="btn secondary no-print" onclick="window.print()">🖨 {{ t('print') }}</button></div>
+{% set grp %}<div class="field"><label>{{ t('group_by') }}</label><select name="group">{% for k in ['day', 'month', 'year'] %}<option value="{{ k }}" {{ 'selected' if group == k }}>{{ t('by_' + k) }}</option>{% endfor %}</select></div>{% endset %}
+{{ m.date_range('reports.sales_report', date_from, date_to, grp) }}
+<p class="muted">{{ date_from }} — {{ date_to }}</p>
+
+<div class="grid grid-4">
+  <div class="stat"><div class="label">{{ t('sales_count') }}</div><div class="value">{{ totals.n }}</div></div>
+  <div class="stat ok"><div class="label">{{ t('net_sales') }}</div><div class="value">{{ totals.net|money }}</div></div>
+  <div class="stat"><div class="label">{{ t('cost_of_goods') }}</div><div class="value">{{ totals.cost|money }}</div></div>
+  <div class="stat {{ 'ok' if totals.profit >= 0 else 'danger' }}"><div class="label">{{ t('gross_profit') }}</div><div class="value">{{ totals.profit|money }}</div></div>
+</div>
+
+<h2>{{ t('by_period') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('period') }}</th><th class="num">{{ t('sales_count') }}</th><th class="num">{{ t('gross') }}</th><th class="num">{{ t('discount') }}</th><th class="num">{{ t('refunded') }}</th><th class="num">{{ t('net_sales') }}</th><th class="num">{{ t('cost_of_goods') }}</th><th class="num">{{ t('gross_profit') }}</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.period }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.gross|money }}</td><td class="num">{{ r.discount|money }}</td><td class="num">{{ r.refunds|money }}</td><td class="num">{{ r.net|money }}</td><td class="num">{{ r.cost|money }}</td><td class="num">{{ r.profit|money }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">{{ t('none_found') }}</td></tr>{% endfor %}
+  {% if rows %}<tfoot><tr><td>{{ t('total') }}</td><td class="num">{{ totals.n }}</td><td class="num">{{ totals.gross|money }}</td><td class="num">{{ totals.discount|money }}</td><td class="num">{{ totals.refunds|money }}</td><td class="num">{{ totals.net|money }}</td><td class="num">{{ totals.cost|money }}</td><td class="num">{{ totals.profit|money }}</td></tr></tfoot>{% endif %}
+</table></div>
+
+<div class="grid grid-2">
+  <div>
+    <h2>{{ t('by_payment') }}</h2>
+    <div class="table-wrap"><table>
+      <tr><th>{{ t('payment_method') }}</th><th class="num">{{ t('sales_count') }}</th><th class="num">{{ t('total') }}</th></tr>
+      {% for r in by_method %}<tr><td>{{ t('pay_' + r.payment_method) }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.total|money }}</td></tr>{% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div>
+    <h2>{{ t('by_seller') }}</h2>
+    <div class="table-wrap"><table>
+      <tr><th>{{ t('seller') }}</th><th class="num">{{ t('sales_count') }}</th><th class="num">{{ t('total') }}</th></tr>
+      {% for r in by_user %}<tr><td>{{ r.full_name }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.total|money }}</td></tr>{% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+
+<h2>{{ t('top_sellers') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>#</th><th>{{ t('medicine') }}</th><th class="num">{{ t('qty') }}</th><th class="num">{{ t('revenue') }}</th><th class="num">{{ t('margin') }}</th></tr>
+  {% for r in top %}<tr><td>{{ loop.index }}</td><td>{{ r.name }} <span class="muted small">{{ r.strength }}</span></td><td class="num">{{ r.qty }}</td><td class="num">{{ r.revenue|money }}</td><td class="num">{{ r.margin|money }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">—</td></tr>{% endfor %}
+</table></div>
+<p class="muted small">{{ t('profit_note') }}</p>
+{% endblock %}

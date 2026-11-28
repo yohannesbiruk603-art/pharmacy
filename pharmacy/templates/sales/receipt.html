@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('receipt') }} #{{ sale.id }}{% endblock %}
+{% block content %}
+<div class="no-print" style="text-align:center">
+  <button class="btn" onclick="window.print()">🖨 {{ t('print') }}</button>
+  <a class="btn secondary" href="{{ url_for('sales.pos') }}">+ {{ t('new_sale') }}</a>
+  <a class="btn secondary" href="{{ url_for('sales.sale_detail', sale_id=sale.id) }}">{{ t('details') }}</a>
+</div>
+<div class="receipt">
+  <h2>{{ settings.pharmacy_name }}</h2>
+  <div class="center">{{ sale.branch_name }}{% if settings.address %}<br>{{ settings.address }}{% endif %}{% if settings.phone %}<br>☎ {{ settings.phone }}{% endif %}{% if settings.tin %}<br>TIN: {{ settings.tin }}{% endif %}</div>
+  <hr>
+  <div>{{ t('receipt') }} #{{ sale.id }}<br>{{ sale.created_at }}<br>{{ t('seller') }}: {{ sale.seller }}{% if sale.customer %}<br>{{ t('customer') }}: {{ sale.customer }}{% endif %}</div>
+  <hr>
+  <table>
+    {% for i in items %}
+    <tr><td>{{ i.name }} {{ i.strength or '' }}<br><span class="muted">{{ i.quantity }} × {{ i.unit_price|money }}</span></td><td class="num">{{ (i.quantity * i.unit_price)|money }}</td></tr>
+    {% endfor %}
+  </table>
+  <hr>
+  <table>
+    <tr><td>{{ t('subtotal') }}</td><td class="num">{{ sale.subtotal|money }}</td></tr>
+    {% if sale.discount %}<tr><td>{{ t('discount') }}</td><td class="num">−{{ sale.discount|money }}</td></tr>{% endif %}
+    <tr><td><strong>{{ t('total') }}</strong></td><td class="num"><strong>{{ sale.total|money }} {{ settings.currency }}</strong></td></tr>
+    <tr><td>{{ t('payment_method') }}</td><td class="num">{{ t('pay_' + sale.payment_method) }}</td></tr>
+    {% if sale.payment_ref %}<tr><td>{{ t('payment_ref') }}</td><td class="num">{{ sale.payment_ref }}</td></tr>{% endif %}
+    {% for r in returns %}<tr><td>{{ t('refunded') }} ({{ r.created_at[:10] }})</td><td class="num">−{{ r.amount|money }}</td></tr>{% endfor %}
+  </table>
+  <hr>
+  <div class="center">{{ t('thank_you') }}</div>
+</div>
+{% endblock %}

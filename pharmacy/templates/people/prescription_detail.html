@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('prescription') }} #{{ rx.id }}{% endblock %}
+{% block content %}
+<h1>{{ t('prescription') }} #{{ rx.id }}</h1>
+<div class="card grid grid-3">
+  <div><div class="muted small">{{ t('customer') }}</div><a href="{{ url_for('people.customer_detail', customer_id=rx.customer_id) }}">{{ rx.customer }}</a> {{ rx.phone or '' }}</div>
+  <div><div class="muted small">{{ t('doctor_name') }}</div>{{ rx.doctor_name }}{% if rx.doctor_license %} ({{ rx.doctor_license }}){% endif %}</div>
+  <div><div class="muted small">{{ t('facility') }}</div>{{ rx.facility or '—' }}</div>
+  <div><div class="muted small">{{ t('issue_date') }}</div>{{ rx.issue_date }}</div>
+  <div><div class="muted small">{{ t('recorded_by') }}</div>{{ rx.recorded_by or '' }} · {{ rx.created_at[:16] }}</div>
+</div>
+{% if rx.allergies %}<div class="alert major">⚠ {{ t('allergies') }}: {{ rx.allergies }}</div>{% endif %}
+{% if rx.notes %}<div class="card"><div class="muted small">{{ t('rx_notes') }}</div>{{ rx.notes }}</div>{% endif %}
+<h2>{{ t('dispensed') }}</h2>
+<div class="table-wrap"><table>
+  <tr><th>{{ t('time') }}</th><th>{{ t('sale') }}</th><th>{{ t('medicine') }}</th><th class="num">{{ t('qty') }}</th></tr>
+  {% for i in items %}<tr><td>{{ i.created_at[:16] }}</td><td><a href="{{ url_for('sales.sale_detail', sale_id=i.sale_id) }}">#{{ i.sale_id }}</a></td><td>{{ i.name }} {{ i.strength or '' }}</td><td class="num">{{ i.quantity }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">{{ t('none_yet') }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

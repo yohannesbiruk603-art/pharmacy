@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('first_setup') }}{% endblock %}
+{% block auth %}
+<form method="post" class="card">
+  <h1>{{ t('first_setup') }}</h1>
+  <p class="muted">{{ t('first_setup_help') }}</p>
+  {{ m.csrf() }}
+  {{ m.field('pharmacy_name', t('pharmacy_name'), request.form.pharmacy_name, required=true) }}
+  {{ m.field('full_name', t('full_name'), request.form.full_name, required=true) }}
+  {{ m.field('username', t('username'), request.form.username, required=true, attrs='autocomplete="username"') }}
+  {{ m.field('password', t('password'), type='password', required=true, attrs='minlength="6" autocomplete="new-password"') }}
+  {{ m.field('confirm', t('confirm_password'), type='password', required=true, attrs='minlength="6" autocomplete="new-password"') }}
+  <button class="btn big">{{ t('create_account') }}</button>
+</form>
+{% endblock %}
