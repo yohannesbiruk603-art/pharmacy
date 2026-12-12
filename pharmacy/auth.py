@@ -12,7 +12,7 @@ bp = Blueprint("auth", __name__)
 
 ROLES = ("admin", "pharmacist", "cashier")
 MIN_PASSWORD = 6
-PUBLIC_ENDPOINTS = {"auth.login", "auth.setup", "auth.set_language", "static"}
+PUBLIC_ENDPOINTS = {"auth.login", "auth.setup", "auth.set_language", "static", "service_worker"}
 
 
 def login_required(*roles):

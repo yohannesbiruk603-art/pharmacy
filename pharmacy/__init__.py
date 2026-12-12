@@ -93,4 +93,11 @@ def create_app(test_config=None):
     app.register_blueprint(admin.bp)
 
     app.add_url_rule("/", endpoint="index", view_func=reports.dashboard)
+
+    @app.route("/sw.js")
+    def service_worker():
+        # Must be served from the site root so it can control the whole app.
+        response = app.send_static_file("sw.js")
+        response.headers["Cache-Control"] = "no-cache"
+        return response
     return app

@@ -18,7 +18,21 @@ Python (Flask) እና SQLite ብቻ ይጠቀማል። ሌላ ዳታቤዝ ሰ�
 
 ## መጫን እና ማስጀመር
 
-**የሚያስፈልገው፦** Python 3.10 ወይም ከዚያ በላይ ([python.org](https://www.python.org/downloads/))
+### ቀላሉ መንገድ (Windows) — በአንድ ጠቅታ
+
+1. [python.org/downloads](https://www.python.org/downloads/) ላይ Python ይጫኑ። ሲጭኑ **«Add Python to PATH»** የሚለውን ሳጥን ምልክት ያድርጉ።
+2. ኮዱን ያውርዱ፦ GitHub ገጹ ላይ አረንጓዴውን **Code** → **Download ZIP**፣ ከዚያ ይክፈቱት (Extract)።
+3. በፎልደሩ ውስጥ **`start.bat`**ን ሁለት ጊዜ ይጫኑ። የመጀመሪያ ጊዜ ብቻ ኢንተርኔት ያስፈልጋል፤ ብራውዘር በራሱ ይከፈታል።
+
+(Linux/Mac፦ `./start.sh`)
+
+### እንደ መተግበሪያ መጫን (አዶ እና የራሱ መስኮት)
+
+አፕሊኬሽኑ ሲሠራ በChrome ወይም Edge ውስጥ `http://localhost:5000` ይክፈቱ። በአድራሻ መስመሩ ቀኝ በኩል **«Install»** (ወይም ⊕) አዶ ይታያል፤ ይጫኑት። ከዚያ በዴስክቶፕ ላይ «ፋርማሲ» አዶ ይኖራል፣ እንደ ተራ መተግበሪያ በራሱ መስኮት ይከፈታል። (ሰርቨሩ ማለትም `start.bat` መሠራት አለበት።)
+
+### በእጅ
+
+**የሚያስፈልገው፦** Python 3.10 ወይም ከዚያ በላይ
 
 ```bash
 # 1. ኮዱን ያውርዱ
